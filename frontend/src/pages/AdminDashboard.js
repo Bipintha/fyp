@@ -178,8 +178,12 @@ export default function AdminDashboard() {
 
   const handleVerifyUser = async (userId) => {
     try {
-      await axios.patch(`${API_URL}/admin/users/${userId}/verify`, {}, { headers });
-      toast.success('User verified successfully');
+      const response = await axios.patch(`${API_URL}/admin/users/${userId}/verify`, {}, { headers });
+      if (response.data.email_sent) {
+        toast.success('User verified and notified via email');
+      } else {
+        toast.success('User verified (email notification failed)');
+      }
       fetchData();
     } catch (error) {
       toast.error('Failed to verify user');
