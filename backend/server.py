@@ -221,6 +221,70 @@ def send_verification_email(to_email: str, code: str, full_name: str) -> bool:
         logger.error(f"Failed to send email: {str(e)}")
         return False
 
+def send_rejection_email(to_email: str, full_name: str) -> bool:
+    """Send rejection notification email via Gmail SMTP"""
+    if not SMTP_EMAIL or not SMTP_PASSWORD:
+        logger.warning("SMTP credentials not configured, skipping email")
+        return False
+    
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = 'DIGITAL-NEPAL: Account Verification Rejected'
+        msg['From'] = SMTP_EMAIL
+        msg['To'] = to_email
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: 'Public Sans', Arial, sans-serif; background-color: #F8F9FA; padding: 40px;">
+            <div style="max-width: 500px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                <div style="background: linear-gradient(135deg, #D90429 0%, #003049 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: white; margin: 0; font-size: 28px;">DIGITAL-NEPAL</h1>
+                    <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 12px;">YOUR VOTE FOR BETTER TOMORROW</p>
+                </div>
+                <div style="padding: 40px;">
+                    <h2 style="color: #D90429; margin-top: 0;">⚠️ Verification Rejected</h2>
+                    <p style="color: #64748B;">Namaste {full_name},</p>
+                    <p style="color: #64748B;">We regret to inform you that your account verification has been <strong style="color: #D90429;">rejected</strong> by our verification team.</p>
+                    
+                    <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                        <p style="color: #991B1B; margin: 0; font-weight: 600;">Possible reasons for rejection:</p>
+                        <ul style="color: #64748B; margin: 10px 0 0 0; padding-left: 20px;">
+                            <li>Citizenship photo was unclear or unreadable</li>
+                            <li>Selfie did not match the citizenship photo</li>
+                            <li>Documents appeared to be invalid or tampered</li>
+                            <li>Information mismatch between form and documents</li>
+                        </ul>
+                    </div>
+                    
+                    <p style="color: #64748B;">Your account has been removed from our system. To participate in elections, please <strong>register again</strong> with valid and clear documents.</p>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="#" style="display: inline-block; background: #D90429; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600;">Register Again</a>
+                    </div>
+                    
+                    <p style="color: #64748B; font-size: 14px;">If you believe this was an error, please contact our support team.</p>
+                </div>
+                <div style="background: #003049; padding: 20px; text-align: center;">
+                    <p style="color: rgba(255,255,255,0.6); margin: 0; font-size: 12px;">© {datetime.now().year} DIGITAL-NEPAL. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        msg.attach(MIMEText(html_content, 'html'))
+        
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.starttls()
+            server.login(SMTP_EMAIL, SMTP_PASSWORD)
+            server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
+        
+        logger.info(f"Rejection email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send rejection email: {str(e)}")
+        return False
+
 def calculate_age(birth_date_str: str) -> int:
     """Calculate age from date of birth string"""
     try:
@@ -734,6 +798,43 @@ async def verify_user(user_id: str, admin: dict = Depends(get_admin_user)):
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User verified successfully"}
+
+@api_router.post("/admin/users/{user_id}/reject")
+async def reject_user_verification(user_id: str, admin: dict = Depends(get_admin_user)):
+    """Reject user verification and notify via email"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("is_verified"):
+        raise HTTPException(status_code=400, detail="User is already verified")
+    
+    # Send rejection email
+    email_sent = send_rejection_email(user["email"], user["full_name"])
+    
+    # Delete the user so they can register again
+    await db.users.delete_one({"id": user_id})
+    await db.verification_codes.delete_many({"email": user["email"]})
+    
+    return {"message": "User rejected and notified via email", "email_sent": email_sent}
+
+@api_router.delete("/admin/users/{user_id}")
+async def delete_user(user_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a user permanently"""
+    # Prevent self-deletion
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot delete your own account")
+    
+    user = await db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Delete user and related data
+    await db.users.delete_one({"id": user_id})
+    await db.votes.delete_many({"voter_id": user_id})
+    await db.verification_codes.delete_many({"email": user["email"]})
+    
+    return {"message": "User deleted successfully"}
 
 @api_router.patch("/admin/users/{user_id}/make-admin")
 async def make_admin(user_id: str, admin: dict = Depends(get_admin_user)):
