@@ -217,6 +217,34 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleRejectUser = async (userId) => {
+    if (!confirm('Reject this user? They will be notified via email and their account will be deleted. They will need to register again.')) return;
+    try {
+      const response = await axios.post(`${API_URL}/admin/users/${userId}/reject`, {}, { headers });
+      if (response.data.email_sent) {
+        toast.success('User rejected and notified via email');
+      } else {
+        toast.success('User rejected (email notification failed)');
+      }
+      setUserDetailsDialogOpen(false);
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to reject user');
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!confirm('Permanently delete this user? This action cannot be undone.')) return;
+    try {
+      await axios.delete(`${API_URL}/admin/users/${userId}`, { headers });
+      toast.success('User deleted successfully');
+      setUserDetailsDialogOpen(false);
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to delete user');
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FDFDFF]">
@@ -701,18 +729,30 @@ export default function AdminDashboard() {
                             )}
                           </TableCell>
                           <TableCell>
-                            <div className="flex gap-1">
+                            <div className="flex gap-1 flex-wrap">
                               {!user.is_verified && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-[#2E8B57] hover:bg-[#2E8B57]/10"
-                                  onClick={() => handleVerifyUser(user.id)}
-                                  data-testid={`verify-user-${user.id}`}
-                                >
-                                  <CheckCircle2 className="w-4 h-4 mr-1" />
-                                  Verify
-                                </Button>
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-[#2E8B57] hover:bg-[#2E8B57]/10"
+                                    onClick={() => handleVerifyUser(user.id)}
+                                    data-testid={`verify-user-${user.id}`}
+                                  >
+                                    <CheckCircle2 className="w-4 h-4 mr-1" />
+                                    Verify
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-[#F59E0B] hover:bg-[#F59E0B]/10"
+                                    onClick={() => handleRejectUser(user.id)}
+                                    data-testid={`reject-user-${user.id}`}
+                                  >
+                                    <AlertTriangle className="w-4 h-4 mr-1" />
+                                    Reject
+                                  </Button>
+                                </>
                               )}
                               {!user.is_admin ? (
                                 <Button
@@ -722,7 +762,7 @@ export default function AdminDashboard() {
                                   onClick={() => handleMakeAdmin(user.id)}
                                 >
                                   <Shield className="w-4 h-4 mr-1" />
-                                  Make Admin
+                                  Admin
                                 </Button>
                               ) : (
                                 <Button
@@ -733,9 +773,19 @@ export default function AdminDashboard() {
                                   data-testid={`remove-admin-${user.id}`}
                                 >
                                   <XCircle className="w-4 h-4 mr-1" />
-                                  Remove Admin
+                                  Demote
                                 </Button>
                               )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-[#D90429] hover:bg-[#D90429]/10"
+                                onClick={() => handleDeleteUser(user.id)}
+                                data-testid={`delete-user-${user.id}`}
+                              >
+                                <Trash2 className="w-4 h-4 mr-1" />
+                                Delete
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -845,6 +895,14 @@ export default function AdminDashboard() {
                         Cancel
                       </Button>
                       <Button
+                        variant="outline"
+                        className="border-[#F59E0B] text-[#F59E0B] hover:bg-[#F59E0B]/10"
+                        onClick={() => handleRejectUser(selectedUser.id)}
+                      >
+                        <AlertTriangle className="w-4 h-4 mr-2" />
+                        Reject & Notify
+                      </Button>
+                      <Button
                         className="bg-[#2E8B57] hover:bg-[#236B43] text-white"
                         onClick={() => {
                           handleVerifyUser(selectedUser.id);
@@ -854,6 +912,25 @@ export default function AdminDashboard() {
                       >
                         <CheckCircle2 className="w-4 h-4 mr-2" />
                         Verify User
+                      </Button>
+                    </div>
+                  )}
+
+                  {selectedUser.is_verified && (
+                    <div className="flex justify-end gap-2 pt-4 border-t border-[#E2E8F0]">
+                      <Button
+                        variant="outline"
+                        onClick={() => setUserDetailsDialogOpen(false)}
+                      >
+                        Close
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="border-[#D90429] text-[#D90429] hover:bg-[#D90429]/10"
+                        onClick={() => handleDeleteUser(selectedUser.id)}
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete User
                       </Button>
                     </div>
                   )}
