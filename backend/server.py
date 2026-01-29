@@ -285,6 +285,76 @@ def send_rejection_email(to_email: str, full_name: str) -> bool:
         logger.error(f"Failed to send rejection email: {str(e)}")
         return False
 
+def send_verified_email(to_email: str, full_name: str) -> bool:
+    """Send verification success notification email via Gmail SMTP"""
+    if not SMTP_EMAIL or not SMTP_PASSWORD:
+        logger.warning("SMTP credentials not configured, skipping email")
+        return False
+    
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = 'DIGITAL-NEPAL: Account Verified Successfully! ✓'
+        msg['From'] = SMTP_EMAIL
+        msg['To'] = to_email
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: 'Public Sans', Arial, sans-serif; background-color: #F8F9FA; padding: 40px;">
+            <div style="max-width: 500px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                <div style="background: linear-gradient(135deg, #2E8B57 0%, #003049 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: white; margin: 0; font-size: 28px;">DIGITAL-NEPAL</h1>
+                    <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 12px;">YOUR VOTE FOR BETTER TOMORROW</p>
+                </div>
+                <div style="padding: 40px;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <div style="width: 80px; height: 80px; background: #2E8B57; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;">
+                            <span style="font-size: 40px; color: white;">✓</span>
+                        </div>
+                    </div>
+                    
+                    <h2 style="color: #2E8B57; margin-top: 0; text-align: center;">Congratulations!</h2>
+                    <p style="color: #64748B; text-align: center;">Namaste {full_name},</p>
+                    <p style="color: #64748B; text-align: center; font-size: 18px;">Your account has been <strong style="color: #2E8B57;">successfully verified</strong> by the Election Commission.</p>
+                    
+                    <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 20px; margin: 30px 0;">
+                        <p style="color: #166534; margin: 0; font-weight: 600; text-align: center;">🎉 You are now eligible to vote!</p>
+                    </div>
+                    
+                    <p style="color: #64748B;">You can now participate in all active elections. Log in to your account to:</p>
+                    <ul style="color: #64748B; padding-left: 20px;">
+                        <li>View active and upcoming elections</li>
+                        <li>Cast your vote securely</li>
+                        <li>Track your voting history</li>
+                        <li>View election results in real-time</li>
+                    </ul>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="#" style="display: inline-block; background: #D90429; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600;">Login & Vote Now</a>
+                    </div>
+                    
+                    <p style="color: #64748B; font-size: 14px; text-align: center;">Thank you for being part of Nepal's digital democracy.</p>
+                </div>
+                <div style="background: #003049; padding: 20px; text-align: center;">
+                    <p style="color: rgba(255,255,255,0.6); margin: 0; font-size: 12px;">© {datetime.now().year} DIGITAL-NEPAL. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        msg.attach(MIMEText(html_content, 'html'))
+        
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.starttls()
+            server.login(SMTP_EMAIL, SMTP_PASSWORD)
+            server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
+        
+        logger.info(f"Verification success email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send verification success email: {str(e)}")
+        return False
+
 def calculate_age(birth_date_str: str) -> int:
     """Calculate age from date of birth string"""
     try:
@@ -794,10 +864,16 @@ async def get_user_details(user_id: str, admin: dict = Depends(get_admin_user)):
 
 @api_router.patch("/admin/users/{user_id}/verify")
 async def verify_user(user_id: str, admin: dict = Depends(get_admin_user)):
-    result = await db.users.update_one({"id": user_id}, {"$set": {"is_verified": True}})
-    if result.matched_count == 0:
+    user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    return {"message": "User verified successfully"}
+    
+    result = await db.users.update_one({"id": user_id}, {"$set": {"is_verified": True}})
+    
+    # Send verification success email
+    email_sent = send_verified_email(user["email"], user["full_name"])
+    
+    return {"message": "User verified successfully", "email_sent": email_sent}
 
 @api_router.post("/admin/users/{user_id}/reject")
 async def reject_user_verification(user_id: str, admin: dict = Depends(get_admin_user)):
