@@ -1,34 +1,332 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+/* Nepal Online Voting System - App Styles */
+
+/* Primary Button */
+.btn-primary {
+    background-color: #D90429;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.btn-primary:hover {
+    background-color: #B90322;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(217, 4, 41, 0.3);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+.btn-primary:disabled {
+    background-color: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Secondary Button */
+.btn-secondary {
+    background-color: white;
+    color: #003049;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+    background-color: #F8F9FA;
+    border-color: #003049;
+}
+
+/* Ghost Button */
+.btn-ghost {
+    background-color: transparent;
+    color: #003049;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-ghost:hover {
+    background-color: #F8F9FA;
+}
+
+/* Input Styles */
+.input-field {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    background-color: #F8F9FA;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: #003049;
+    box-shadow: 0 0 0 3px rgba(0, 48, 73, 0.1);
+}
+
+.input-field::placeholder {
+    color: #94a3b8;
+}
+
+/* Card Styles */
+.card {
+    background: white;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0, 48, 73, 0.12);
+}
+
+.card-interactive {
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+}
+
+.card-interactive::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(45deg, rgba(217, 4, 41, 0.05) 0%, rgba(0, 48, 73, 0.05) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.card-interactive:hover::after {
+    opacity: 1;
+}
+
+/* Status Badges */
+.badge {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.badge-active {
+    background-color: rgba(46, 139, 87, 0.1);
+    color: #2E8B57;
+}
+
+.badge-upcoming {
+    background-color: rgba(0, 48, 73, 0.1);
+    color: #003049;
+}
+
+.badge-completed {
+    background-color: rgba(100, 116, 139, 0.1);
+    color: #64748B;
+}
+
+.badge-verified {
+    background-color: #2E8B57;
     color: white;
 }
 
-.App-link {
-    color: #61dafb;
+.badge-pending {
+    background-color: rgba(217, 4, 41, 0.1);
+    color: #D90429;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
+/* Table Styles */
+.table-container {
+    overflow-x: auto;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table th {
+    background-color: #F8F9FA;
+    padding: 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #003049;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.table td {
+    padding: 16px;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.table tr:last-child td {
+    border-bottom: none;
+}
+
+.table tr:hover td {
+    background-color: #FAFBFC;
+}
+
+/* Stat Card */
+.stat-card {
+    background: white;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.stat-value {
+    font-family: 'Mukta', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: #003049;
+    line-height: 1;
+}
+
+.stat-label {
+    font-size: 14px;
+    color: #64748B;
+    margin-top: 4px;
+}
+
+/* Vote Card */
+.vote-card {
+    background: white;
+    border: 2px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 32px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vote-card:hover {
+    border-color: #D90429;
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(217, 4, 41, 0.15);
+}
+
+.vote-card.selected {
+    border-color: #D90429;
+    background: linear-gradient(135deg, rgba(217, 4, 41, 0.02) 0%, rgba(0, 48, 73, 0.02) 100%);
+}
+
+/* Result Bar */
+.result-bar {
+    height: 8px;
+    background: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.result-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.5s ease-out;
+}
+
+.result-bar-fill.winner {
+    background: linear-gradient(90deg, #D90429 0%, #B90322 100%);
+}
+
+.result-bar-fill.other {
+    background: linear-gradient(90deg, #003049 0%, #004d73 100%);
+}
+
+/* Navigation */
+.nav-link {
+    color: #64748B;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-link:hover {
+    color: #003049;
+    background-color: #F8F9FA;
+}
+
+.nav-link.active {
+    color: #D90429;
+    background-color: rgba(217, 4, 41, 0.1);
+}
+
+/* Mobile Menu */
+.mobile-menu {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 48, 73, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+}
+
+.mobile-menu-content {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 300px;
+    background: white;
+    padding: 24px;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+}
+
+/* Footer */
+.footer {
+    background: #003049;
+    color: white;
+    padding: 48px 0;
+}
+
+.footer a {
+    color: rgba(255, 255, 255, 0.7);
+    transition: color 0.2s ease;
+}
+
+.footer a:hover {
+    color: white;
+}
+
+/* Responsive utilities */
+@media (max-width: 768px) {
+    .hide-mobile {
+        display: none;
     }
-    to {
-        transform: rotate(360deg);
+    
+    .stat-value {
+        font-size: 28px;
+    }
+    
+    .card {
+        padding: 16px;
+    }
+}
+
+/* Print styles for vote receipt */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .vote-receipt {
+        padding: 20px;
+        border: 2px solid #000;
     }
 }
