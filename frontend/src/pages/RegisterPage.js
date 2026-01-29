@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import axios from 'axios';
-import { Vote, User, Mail, Lock, CreditCard, MapPin, Calendar, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff } from 'lucide-react';
+
+const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -107,12 +109,14 @@ export default function RegisterPage() {
         <div className="relative z-10 h-full flex flex-col justify-between p-12">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center">
-              <Vote className="w-6 h-6 text-white" />
-            </div>
+            <img 
+              src={EC_LOGO} 
+              alt="Election Commission Nepal" 
+              className="w-14 h-14 object-contain bg-white/90 rounded-lg p-1"
+            />
             <div>
-              <h1 className="text-xl font-bold text-white">Nepal Ballot</h1>
-              <p className="text-xs text-white/60">Digital Democracy</p>
+              <h1 className="text-xl font-bold text-white">E-Matadan Nepal</h1>
+              <p className="text-xs text-white/60">निर्वाचन आयोग, नेपाल</p>
             </div>
           </Link>
 
@@ -133,12 +137,14 @@ export default function RegisterPage() {
         <div className="w-full max-w-lg">
           {/* Mobile Logo */}
           <Link to="/" className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#D90429] to-[#003049] flex items-center justify-center shadow-lg">
-              <Vote className="w-6 h-6 text-white" />
-            </div>
+            <img 
+              src={EC_LOGO} 
+              alt="Election Commission Nepal" 
+              className="w-14 h-14 object-contain"
+            />
             <div>
-              <h1 className="text-xl font-bold text-[#003049]">Nepal Ballot</h1>
-              <p className="text-xs text-[#64748B]">Digital Democracy</p>
+              <h1 className="text-xl font-bold text-[#003049]">E-Matadan Nepal</h1>
+              <p className="text-xs text-[#64748B]">निर्वाचन आयोग, नेपाल</p>
             </div>
           </Link>
 

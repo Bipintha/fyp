@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { Vote, Shield, Users, BarChart3, CheckCircle2, ArrowRight, Globe, Lock, Zap } from 'lucide-react';
+import { Shield, Users, BarChart3, CheckCircle2, ArrowRight, Globe, Lock, Zap } from 'lucide-react';
+
+const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
 
 export default function LandingPage() {
   const features = [
@@ -77,9 +79,9 @@ export default function LandingPage() {
         <div className="container-app relative z-10 py-24 md:py-32">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 animate-fade-in">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm mb-6">
-                <span className="w-2 h-2 rounded-full bg-[#2E8B57] animate-pulse-soft"></span>
-                Digital Democracy for Nepal
+              <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm mb-6">
+                <img src={EC_LOGO} alt="EC Nepal" className="w-6 h-6 object-contain" />
+                निर्वाचन आयोग, नेपाल | Election Commission, Nepal
               </div>
               
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6">

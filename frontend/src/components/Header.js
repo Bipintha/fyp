@@ -9,7 +9,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Menu, X, User, LogOut, Settings, LayoutDashboard, Vote, ChevronDown } from 'lucide-react';
+import { Menu, X, User, LogOut, Settings, LayoutDashboard, ChevronDown } from 'lucide-react';
+
+// Nepal Election Commission Logo
+const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
 
 export const Header = ({ transparent = false }) => {
   const { user, logout, isAdmin } = useAuth();
@@ -37,14 +40,16 @@ export const Header = ({ transparent = false }) => {
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group" data-testid="logo-link">
-            <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg bg-gradient-to-br from-[#D90429] to-[#003049] flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
-              <Vote className="w-5 h-5 md:w-6 md:h-6 text-white" />
-            </div>
+            <img 
+              src={EC_LOGO} 
+              alt="Election Commission Nepal" 
+              className="w-10 h-10 md:w-12 md:h-12 object-contain"
+            />
             <div className="hidden sm:block">
               <h1 className="text-lg md:text-xl font-bold text-[#003049] leading-tight">
-                Nepal Ballot
+                E-Matadan Nepal
               </h1>
-              <p className="text-xs text-[#64748B] -mt-1">Digital Democracy</p>
+              <p className="text-xs text-[#64748B] -mt-1">निर्वाचन आयोग, नेपाल</p>
             </div>
           </Link>
 

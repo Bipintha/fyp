@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Vote, Mail, Phone, MapPin } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
+
+const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
 
 export const Footer = () => {
   return (
@@ -9,12 +11,14 @@ export const Footer = () => {
           {/* Brand */}
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-                <Vote className="w-5 h-5 text-white" />
-              </div>
+              <img 
+                src={EC_LOGO} 
+                alt="Election Commission Nepal" 
+                className="w-12 h-12 object-contain bg-white rounded-lg p-1"
+              />
               <div>
-                <h3 className="text-lg font-bold">Nepal Ballot</h3>
-                <p className="text-xs text-white/60">Digital Democracy</p>
+                <h3 className="text-lg font-bold">E-Matadan Nepal</h3>
+                <p className="text-xs text-white/60">निर्वाचन आयोग, नेपाल</p>
               </div>
             </Link>
             <p className="text-sm text-white/70 leading-relaxed">

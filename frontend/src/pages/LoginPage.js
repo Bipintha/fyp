@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Vote, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+
+const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -40,12 +42,14 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 mb-12">
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-[#D90429] to-[#003049] flex items-center justify-center shadow-lg">
-              <Vote className="w-6 h-6 text-white" />
-            </div>
+            <img 
+              src={EC_LOGO} 
+              alt="Election Commission Nepal" 
+              className="w-14 h-14 object-contain"
+            />
             <div>
-              <h1 className="text-xl font-bold text-[#003049]">Nepal Ballot</h1>
-              <p className="text-xs text-[#64748B]">Digital Democracy</p>
+              <h1 className="text-xl font-bold text-[#003049]">E-Matadan Nepal</h1>
+              <p className="text-xs text-[#64748B]">निर्वाचन आयोग, नेपाल</p>
             </div>
           </Link>
 
