@@ -144,6 +144,52 @@ class NepalVotingSystemTester:
                     headers=headers
                 )
 
+    def create_admin_and_test_data(self):
+        """Create admin user and test elections/candidates"""
+        print("\n=== Creating Admin User and Test Data ===")
+        
+        # First, we need to create a regular user and then make them admin via direct DB access
+        # Since we can't make admin via API, we'll create test elections manually
+        
+        # Create admin user
+        timestamp = datetime.now().strftime('%H%M%S')
+        admin_data = {
+            "full_name": f"Admin User {timestamp}",
+            "email": f"admin{timestamp}@example.com", 
+            "password": "AdminPass123!",
+            "citizenship_number": f"99-99-99-{timestamp}",
+            "province_id": 3,
+            "district": "Kathmandu",
+            "date_of_birth": "1985-01-01"
+        }
+        
+        success, response = self.run_test(
+            "Admin User Registration", 
+            "POST", 
+            "auth/register", 
+            200, 
+            admin_data
+        )
+        
+        if success and response:
+            admin_user_id = response.get('user', {}).get('id')
+            admin_token = response.get('access_token')
+            print(f"Admin user created with ID: {admin_user_id}")
+            
+            # Try to make user admin (this will likely fail without direct DB access)
+            headers = {'Authorization': f'Bearer {admin_token}'}
+            self.run_test(
+                "Make User Admin", 
+                "PATCH", 
+                f"admin/users/{admin_user_id}/make-admin", 
+                403,  # Expected to fail
+                headers=headers
+            )
+            
+            return admin_token, admin_user_id
+        
+        return None, None
+
     def test_election_management(self):
         """Test election CRUD operations (requires admin)"""
         print("\n=== Testing Election Management ===")
