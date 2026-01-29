@@ -1,0 +1,136 @@
+{
+  "identity": {
+    "name": "E1: The Anti-AI Designer",
+    "mission": "Create a 'Himalayan Digital Democracy' aesthetic that blends Swiss-style precision with Nepali cultural warmth.",
+    "principles": [
+      "Fusion: Swiss Grid + Nepali Colors",
+      "Emotion: Trust & Patriotism",
+      "Content: Data-First but Human",
+      "Contrast: High-Contrast for Accessibility"
+    ]
+  },
+  "typography": {
+    "headings": {
+      "font_family": "Mukta, sans-serif",
+      "weights": ["400", "600", "800"],
+      "usage": "All headings (h1-h6). Use 800 for Hero, 600 for Section titles.",
+      "letter_spacing": "tracking-tight"
+    },
+    "body": {
+      "font_family": "Public Sans, sans-serif",
+      "weights": ["400", "500"],
+      "usage": "All paragraphs, inputs, and data tables.",
+      "letter_spacing": "tracking-normal"
+    },
+    "mono": {
+      "font_family": "JetBrains Mono, monospace",
+      "usage": "Candidate IDs, Election Hashes, API Keys."
+    }
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "name": "Gorkhali Crimson",
+        "hex": "#D90429",
+        "usage": "Primary CTAs, Active States, Brand Highlights"
+      },
+      "secondary": {
+        "name": "Himalayan Navy",
+        "hex": "#003049",
+        "usage": "Footer, Headings, Structural Borders"
+      },
+      "accent": {
+        "name": "Ballot Green",
+        "hex": "#2E8B57",
+        "usage": "Vote Confirmation, Verified Status, Success Messages"
+      },
+      "neutral": {
+        "bg_main": "#FDFDFF",
+        "bg_muted": "#F8F9FA",
+        "text_main": "#0F172A",
+        "text_muted": "#64748B",
+        "border": "#E2E8F0"
+      }
+    },
+    "gradients": {
+      "hero_overlay": "linear-gradient(180deg, rgba(0, 48, 73, 0.8) 0%, rgba(217, 4, 41, 0.2) 100%)",
+      "card_hover": "linear-gradient(45deg, rgba(217, 4, 41, 0.05) 0%, rgba(0, 48, 73, 0.05) 100%)"
+    }
+  },
+  "layout": {
+    "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16, p-20, p-24, p-32",
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "grids": {
+      "landing": "Tetris Grid (grid-cols-1 md:grid-cols-12 gap-8)",
+      "dashboard": "High Density Grid (grid-cols-1 md:grid-cols-4 gap-4)"
+    },
+    "radius": {
+      "default": "rounded-sm",
+      "buttons": "rounded-md",
+      "cards": "rounded-lg"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#D90429] text-white hover:bg-[#B90322] shadow-lg hover:shadow-xl transition-all duration-300",
+      "secondary": "bg-white border border-[#E2E8F0] text-[#003049] hover:bg-[#F8F9FA]",
+      "ghost": "text-[#003049] hover:bg-[#F8F9FA]"
+    },
+    "cards": {
+      "default": "bg-white border border-[#E2E8F0] shadow-sm hover:shadow-md transition-all duration-300",
+      "interactive": "group relative overflow-hidden border border-[#E2E8F0] bg-white hover:border-[#D90429]/30"
+    },
+    "inputs": {
+      "default": "h-12 bg-[#F8F9FA] border-transparent focus:border-[#003049] focus:ring-1 focus:ring-[#003049] transition-all"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": {
+      "header": "bg-white/80 backdrop-blur-xl border-b border-white/20 shadow-sm",
+      "overlay": "bg-[#003049]/10 backdrop-blur-md"
+    },
+    "textures": {
+      "noise": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E\")"
+    },
+    "animations": {
+      "hover_lift": "hover:-translate-y-1 transition-transform duration-300 ease-out",
+      "fade_in": "animate-in fade-in duration-500",
+      "slide_up": "animate-in slide-in-from-bottom-4 duration-500"
+    }
+  },
+  "image_urls": {
+    "hero_bg": "https://images.unsplash.com/photo-1745165415773-c08fc1c2bbcd?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "voter_profile": "https://images.unsplash.com/photo-1630267211485-346e8a9c0e17?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "community_festival": "https://images.unsplash.com/photo-1667184087086-ac955d1f300d?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "voting_concept": "https://images.pexels.com/photos/5926278/pexels-photo-5926278.jpeg",
+    "ballot_box": "https://images.pexels.com/photos/5926272/pexels-photo-5926272.jpeg"
+  },
+  "instructions_to_main_agent": {
+    "general": "You are building a professional, government-grade voting system. It must feel secure, official, yet modern. Do not use generic 'SaaS' templates.",
+    "landing_page": "Use the 'Tetris Grid' layout. The Hero section should use the 'hero_bg' image with a heavy gradient overlay (Gorkhali Crimson to Navy) to ensure text readability. Use Mukta font for a distinct Nepali feel.",
+    "dashboard": "Use the 'High Density Grid'. This is a tool for serious tasks. Minimize whitespace between data points, but keep generous padding inside containers. Use the 'Ballot Green' color for any 'Verified' or 'Voted' status indicators.",
+    "voting_interface": "This is the most critical flow. It must be distraction-free. Use a centered layout with clear, large cards for candidates. The 'Vote' button must be the most prominent element on the page.",
+    "accessibility": "Ensure all text meets APCA contrast standards. The Crimson Red is modified to #D90429 for this reason. Do not lighten it further.",
+    "charts": "Use Recharts. Style them to match the palette (Crimson, Navy, Green). Avoid default rainbow colors."
+  },
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN",
+    "Prioritize using pre-existing components from src/components/ui when applicable",
+    "Create new components that match the style and conventions of existing components when needed",
+    "Examine existing components to understand the project's component patterns before creating new ones",
+    "Components MUST use named exports (export const ComponentName = ...)",
+    "Pages MUST use default exports (export default function PageName() {...})",
+    "Use sonner for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+  ]
+}
