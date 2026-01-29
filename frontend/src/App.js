@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import VoterDashboard from "@/pages/VoterDashboard";
 import VotingPage from "@/pages/VotingPage";
 import ResultsPage from "@/pages/ResultsPage";
@@ -67,6 +68,11 @@ function AppRoutes() {
       <Route path="/register" element={
         <PublicRoute>
           <RegisterPage />
+        </PublicRoute>
+      } />
+      <Route path="/forgot-password" element={
+        <PublicRoute>
+          <ForgotPasswordPage />
         </PublicRoute>
       } />
       <Route path="/dashboard" element={
