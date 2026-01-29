@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/input-otp";
 import { toast } from 'sonner';
 import axios from 'axios';
-import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff, CheckCircle2, RefreshCw } from 'lucide-react';
+import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff, CheckCircle2, RefreshCw, Camera, FileImage, Upload, AlertCircle } from 'lucide-react';
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
@@ -31,10 +31,19 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [provinces, setProvinces] = useState([]);
   const [districts, setDistricts] = useState([]);
-  const [step, setStep] = useState('register'); // 'register' | 'verify'
+  const [step, setStep] = useState('register'); // 'register' | 'photos' | 'verify'
   const [verificationEmail, setVerificationEmail] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [resending, setResending] = useState(false);
+  const [userId, setUserId] = useState('');
+  
+  // Photo states
+  const [citizenshipPhoto, setCitizenshipPhoto] = useState(null);
+  const [citizenshipPreview, setCitizenshipPreview] = useState('');
+  const [userPhoto, setUserPhoto] = useState(null);
+  const [userPhotoPreview, setUserPhotoPreview] = useState('');
+  const citizenshipInputRef = useRef(null);
+  const userPhotoInputRef = useRef(null);
   
   const [formData, setFormData] = useState({
     full_name: '',
@@ -48,7 +57,6 @@ export default function RegisterPage() {
 
   useEffect(() => {
     fetchProvinces();
-    // Check if redirected for verification
     if (location.state?.email) {
       setVerificationEmail(location.state.email);
       setStep('verify');
@@ -82,11 +90,56 @@ export default function RegisterPage() {
     }
   };
 
+  const handleFileChange = (e, type) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      toast.error('Please upload a JPEG, PNG or WebP image');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (type === 'citizenship') {
+        setCitizenshipPhoto(file);
+        setCitizenshipPreview(reader.result);
+      } else {
+        setUserPhoto(file);
+        setUserPhotoPreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
     if (!formData.province_id || !formData.district) {
       toast.error('Please select your province and district');
+      return;
+    }
+
+    // Validate age (must be 18+)
+    const birthDate = new Date(formData.date_of_birth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+
+    if (age < 18) {
+      toast.error('You must be 18 years or older to register');
       return;
     }
 
@@ -101,16 +154,43 @@ export default function RegisterPage() {
       
       if (response.data.requires_verification) {
         setVerificationEmail(formData.email);
-        setStep('verify');
+        setUserId(response.data.user_id);
+        setStep('photos');
         if (response.data.email_sent) {
           toast.success('Verification code sent to your email!');
         } else {
-          toast.warning('Registration successful but email could not be sent. Please contact admin.');
+          toast.warning('Registration successful. Please upload your documents.');
         }
       }
     } catch (error) {
       const message = error.response?.data?.detail || 'Registration failed. Please try again.';
       toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePhotosSubmit = async () => {
+    if (!citizenshipPhoto || !userPhoto) {
+      toast.error('Please upload both photos');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const formDataObj = new FormData();
+      formDataObj.append('user_id', userId);
+      formDataObj.append('citizenship_photo', citizenshipPhoto);
+      formDataObj.append('user_photo', userPhoto);
+
+      await axios.post(`${API_URL}/auth/upload-photos`, formDataObj, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      toast.success('Photos uploaded successfully!');
+      setStep('verify');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to upload photos');
     } finally {
       setLoading(false);
     }
@@ -161,6 +241,159 @@ export default function RegisterPage() {
       setResending(false);
     }
   };
+
+  // Photo Upload Step UI
+  if (step === 'photos') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F8F9FA]">
+        <div className="w-full max-w-lg">
+          <div className="bg-white rounded-2xl shadow-xl p-8">
+            {/* Logo */}
+            <Link to="/" className="flex items-center justify-center gap-3 mb-8">
+              <img src={NEPAL_FLAG_LOGO} alt="Digital Nepal" className="w-12 h-12 object-contain" />
+              <div className="text-center">
+                <h1 className="text-xl font-extrabold">
+                  <span className="text-[#D90429]">DIGITAL</span>
+                  <span className="text-[#003049]">-NEPAL</span>
+                </h1>
+              </div>
+            </Link>
+
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 rounded-full bg-[#003049]/10 flex items-center justify-center mx-auto mb-4">
+                <FileImage className="w-8 h-8 text-[#003049]" />
+              </div>
+              <h2 className="text-2xl font-bold text-[#003049] mb-2">Upload Documents</h2>
+              <p className="text-[#64748B]">
+                Upload your citizenship photo and a selfie for verification
+              </p>
+            </div>
+
+            {/* Info Alert */}
+            <div className="bg-[#003049]/5 border border-[#003049]/20 rounded-lg p-4 mb-6">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-[#003049] mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-[#003049]">
+                  <p className="font-medium mb-1">Why we need this?</p>
+                  <p className="text-[#64748B]">To ensure authentic voting, admin will verify your identity by matching your citizenship photo with your selfie.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {/* Citizenship Photo */}
+              <div>
+                <Label className="text-[#003049] font-medium mb-2 block">
+                  Citizenship Photo (Front)
+                </Label>
+                <input
+                  type="file"
+                  ref={citizenshipInputRef}
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => handleFileChange(e, 'citizenship')}
+                />
+                {citizenshipPreview ? (
+                  <div className="relative">
+                    <img 
+                      src={citizenshipPreview} 
+                      alt="Citizenship" 
+                      className="w-full h-48 object-cover rounded-lg border-2 border-[#2E8B57]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => citizenshipInputRef.current?.click()}
+                      className="absolute bottom-2 right-2 bg-white rounded-full p-2 shadow-lg hover:bg-[#F8F9FA]"
+                    >
+                      <Camera className="w-4 h-4 text-[#003049]" />
+                    </button>
+                    <div className="absolute top-2 right-2 bg-[#2E8B57] text-white px-2 py-1 rounded text-xs">
+                      <CheckCircle2 className="w-3 h-3 inline mr-1" />
+                      Uploaded
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => citizenshipInputRef.current?.click()}
+                    className="w-full h-48 border-2 border-dashed border-[#E2E8F0] rounded-lg flex flex-col items-center justify-center gap-3 hover:border-[#D90429] hover:bg-[#D90429]/5 transition-colors"
+                  >
+                    <Upload className="w-8 h-8 text-[#64748B]" />
+                    <span className="text-[#64748B]">Click to upload citizenship photo</span>
+                    <span className="text-xs text-[#94a3b8]">JPEG, PNG or WebP (max 5MB)</span>
+                  </button>
+                )}
+              </div>
+
+              {/* User Photo / Selfie */}
+              <div>
+                <Label className="text-[#003049] font-medium mb-2 block">
+                  Your Photo (Selfie)
+                </Label>
+                <input
+                  type="file"
+                  ref={userPhotoInputRef}
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => handleFileChange(e, 'user')}
+                />
+                {userPhotoPreview ? (
+                  <div className="relative">
+                    <img 
+                      src={userPhotoPreview} 
+                      alt="User" 
+                      className="w-full h-48 object-cover rounded-lg border-2 border-[#2E8B57]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => userPhotoInputRef.current?.click()}
+                      className="absolute bottom-2 right-2 bg-white rounded-full p-2 shadow-lg hover:bg-[#F8F9FA]"
+                    >
+                      <Camera className="w-4 h-4 text-[#003049]" />
+                    </button>
+                    <div className="absolute top-2 right-2 bg-[#2E8B57] text-white px-2 py-1 rounded text-xs">
+                      <CheckCircle2 className="w-3 h-3 inline mr-1" />
+                      Uploaded
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => userPhotoInputRef.current?.click()}
+                    className="w-full h-48 border-2 border-dashed border-[#E2E8F0] rounded-lg flex flex-col items-center justify-center gap-3 hover:border-[#D90429] hover:bg-[#D90429]/5 transition-colors"
+                  >
+                    <Camera className="w-8 h-8 text-[#64748B]" />
+                    <span className="text-[#64748B]">Click to upload your selfie</span>
+                    <span className="text-xs text-[#94a3b8]">Clear face photo for verification</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <Button
+              onClick={handlePhotosSubmit}
+              className="w-full h-12 bg-[#D90429] hover:bg-[#B90322] text-white font-semibold mt-6"
+              disabled={loading || !citizenshipPhoto || !userPhoto}
+              data-testid="upload-photos-btn"
+            >
+              {loading ? (
+                <div className="spinner"></div>
+              ) : (
+                <>
+                  Continue to Verification
+                  <ArrowRight className="ml-2 w-5 h-5" />
+                </>
+              )}
+            </Button>
+
+            <p className="text-center text-sm text-[#64748B] mt-4">
+              Your photos will be reviewed by admin for verification
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Verification Step UI
   if (step === 'verify') {
@@ -241,14 +474,13 @@ export default function RegisterPage() {
               </Button>
             </div>
 
-            <div className="mt-6 pt-6 border-t border-[#E2E8F0] text-center">
-              <Button
-                variant="ghost"
-                onClick={() => setStep('register')}
-                className="text-[#64748B]"
-              >
-                ← Back to Registration
-              </Button>
+            <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
+              <div className="bg-[#F8F9FA] rounded-lg p-4">
+                <p className="text-sm text-[#64748B] text-center">
+                  <CheckCircle2 className="w-4 h-4 inline mr-1 text-[#2E8B57]" />
+                  After email verification, admin will review your documents and verify your account for voting.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -290,10 +522,16 @@ export default function RegisterPage() {
             <h2 className="text-3xl font-bold text-white mb-4">
               Join the Digital<br />Democracy Revolution
             </h2>
-            <p className="text-white/70 leading-relaxed">
+            <p className="text-white/70 leading-relaxed mb-6">
               Register now to participate in elections and make your voice heard. 
               Your vote shapes the future of Nepal.
             </p>
+            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
+              <p className="text-white/90 text-sm">
+                <AlertCircle className="w-4 h-4 inline mr-2" />
+                <strong>Note:</strong> You must be 18 years or older to register and vote.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -466,7 +704,7 @@ export default function RegisterPage() {
             {/* Date of Birth */}
             <div className="space-y-2">
               <Label htmlFor="date_of_birth" className="text-[#003049] font-medium">
-                Date of Birth
+                Date of Birth <span className="text-[#D90429] text-sm">(Must be 18+)</span>
               </Label>
               <div className="relative">
                 <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#64748B]" />
@@ -477,6 +715,7 @@ export default function RegisterPage() {
                   value={formData.date_of_birth}
                   onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
                   required
+                  max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
                   data-testid="register-dob-input"
                 />
               </div>
@@ -492,7 +731,7 @@ export default function RegisterPage() {
                 <div className="spinner"></div>
               ) : (
                 <>
-                  Create Account
+                  Continue
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </>
               )}
