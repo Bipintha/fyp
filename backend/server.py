@@ -85,6 +85,14 @@ class VerifyEmail(BaseModel):
 class ResendCode(BaseModel):
     email: EmailStr
 
+class ForgotPassword(BaseModel):
+    email: EmailStr
+
+class ResetPassword(BaseModel):
+    email: EmailStr
+    code: str
+    new_password: str
+
 class UserResponse(BaseModel):
     id: str
     full_name: str
@@ -355,6 +363,62 @@ def send_verified_email(to_email: str, full_name: str) -> bool:
         logger.error(f"Failed to send verification success email: {str(e)}")
         return False
 
+def send_password_reset_email(to_email: str, code: str, full_name: str) -> bool:
+    """Send password reset code email via Gmail SMTP"""
+    if not SMTP_EMAIL or not SMTP_PASSWORD:
+        logger.warning("SMTP credentials not configured, skipping email")
+        return False
+    
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = f'DIGITAL-NEPAL: Password Reset Code - {code}'
+        msg['From'] = SMTP_EMAIL
+        msg['To'] = to_email
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: 'Public Sans', Arial, sans-serif; background-color: #F8F9FA; padding: 40px;">
+            <div style="max-width: 500px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                <div style="background: linear-gradient(135deg, #D90429 0%, #003049 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: white; margin: 0; font-size: 28px;">DIGITAL-NEPAL</h1>
+                    <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 12px;">YOUR VOTE FOR BETTER TOMORROW</p>
+                </div>
+                <div style="padding: 40px;">
+                    <h2 style="color: #003049; margin-top: 0;">Password Reset Request</h2>
+                    <p style="color: #64748B;">Namaste {full_name},</p>
+                    <p style="color: #64748B;">We received a request to reset your password. Use the code below to set a new password:</p>
+                    <div style="background: #F8F9FA; border-radius: 8px; padding: 20px; text-align: center; margin: 30px 0;">
+                        <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #D90429;">{code}</span>
+                    </div>
+                    <p style="color: #64748B; font-size: 14px;">This code expires in 15 minutes.</p>
+                    
+                    <div style="background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 8px; padding: 15px; margin: 20px 0;">
+                        <p style="color: #92400E; margin: 0; font-size: 14px;">
+                            <strong>⚠️ Security Notice:</strong> If you didn't request this password reset, please ignore this email and your password will remain unchanged.
+                        </p>
+                    </div>
+                </div>
+                <div style="background: #003049; padding: 20px; text-align: center;">
+                    <p style="color: rgba(255,255,255,0.6); margin: 0; font-size: 12px;">© {datetime.now().year} DIGITAL-NEPAL. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        msg.attach(MIMEText(html_content, 'html'))
+        
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.starttls()
+            server.login(SMTP_EMAIL, SMTP_PASSWORD)
+            server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
+        
+        logger.info(f"Password reset email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send password reset email: {str(e)}")
+        return False
+
 def calculate_age(birth_date_str: str) -> int:
     """Calculate age from date of birth string"""
     try:
@@ -546,6 +610,67 @@ async def resend_verification_code(data: ResendCode):
     email_sent = send_verification_email(data.email, verification_code, user["full_name"])
     
     return {"message": "Verification code sent", "email_sent": email_sent}
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(data: ForgotPassword):
+    """Request password reset code"""
+    user = await db.users.find_one({"email": data.email}, {"_id": 0})
+    if not user:
+        # Don't reveal if user exists for security
+        return {"message": "If your email is registered, you will receive a reset code", "email_sent": True}
+    
+    reset_code = generate_verification_code()
+    code_expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+    
+    # Store reset code
+    await db.password_resets.delete_many({"email": data.email})
+    await db.password_resets.insert_one({
+        "email": data.email,
+        "code": reset_code,
+        "expires_at": code_expiry.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    email_sent = send_password_reset_email(data.email, reset_code, user["full_name"])
+    
+    return {"message": "If your email is registered, you will receive a reset code", "email_sent": email_sent}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(data: ResetPassword):
+    """Reset password with verification code"""
+    # Find reset code
+    reset_doc = await db.password_resets.find_one({"email": data.email}, {"_id": 0})
+    if not reset_doc:
+        raise HTTPException(status_code=400, detail="No reset request found. Please request a new code.")
+    
+    # Check expiry
+    expiry = datetime.fromisoformat(reset_doc["expires_at"])
+    if datetime.now(timezone.utc) > expiry:
+        await db.password_resets.delete_one({"email": data.email})
+        raise HTTPException(status_code=400, detail="Reset code expired. Please request a new one.")
+    
+    # Check code
+    if reset_doc["code"] != data.code:
+        raise HTTPException(status_code=400, detail="Invalid reset code")
+    
+    # Validate new password
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    
+    # Update password
+    new_hash = hash_password(data.new_password)
+    result = await db.users.update_one(
+        {"email": data.email},
+        {"$set": {"password_hash": new_hash}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Delete reset code
+    await db.password_resets.delete_one({"email": data.email})
+    
+    return {"message": "Password reset successfully. You can now login with your new password."}
 
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(data: UserLogin):
