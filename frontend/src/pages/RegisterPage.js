@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,21 +11,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import { toast } from 'sonner';
 import axios from 'axios';
-import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff } from 'lucide-react';
-
-const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
+import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff, CheckCircle2, RefreshCw } from 'lucide-react';
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const location = useLocation();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [provinces, setProvinces] = useState([]);
   const [districts, setDistricts] = useState([]);
+  const [step, setStep] = useState('register'); // 'register' | 'verify'
+  const [verificationEmail, setVerificationEmail] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [resending, setResending] = useState(false);
+  
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -38,7 +48,12 @@ export default function RegisterPage() {
 
   useEffect(() => {
     fetchProvinces();
-  }, []);
+    // Check if redirected for verification
+    if (location.state?.email) {
+      setVerificationEmail(location.state.email);
+      setStep('verify');
+    }
+  }, [location]);
 
   useEffect(() => {
     if (formData.province_id) {
@@ -82,9 +97,17 @@ export default function RegisterPage() {
         ...formData,
         province_id: parseInt(formData.province_id)
       };
-      await register(userData);
-      toast.success('Registration successful! Welcome to Nepal Ballot.');
-      navigate('/dashboard');
+      const response = await axios.post(`${API_URL}/auth/register`, userData);
+      
+      if (response.data.requires_verification) {
+        setVerificationEmail(formData.email);
+        setStep('verify');
+        if (response.data.email_sent) {
+          toast.success('Verification code sent to your email!');
+        } else {
+          toast.warning('Registration successful but email could not be sent. Please contact admin.');
+        }
+      }
     } catch (error) {
       const message = error.response?.data?.detail || 'Registration failed. Please try again.';
       toast.error(message);
@@ -92,6 +115,146 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  const handleVerify = async () => {
+    if (verificationCode.length !== 6) {
+      toast.error('Please enter the 6-digit code');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API_URL}/auth/verify-email`, {
+        email: verificationEmail,
+        code: verificationCode
+      });
+      
+      const { access_token, user } = response.data;
+      localStorage.setItem('token', access_token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+      
+      toast.success('Email verified! Welcome to DIGITAL-NEPAL.');
+      navigate('/dashboard');
+      window.location.reload();
+    } catch (error) {
+      const message = error.response?.data?.detail || 'Verification failed';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setResending(true);
+    try {
+      const response = await axios.post(`${API_URL}/auth/resend-code`, {
+        email: verificationEmail
+      });
+      if (response.data.email_sent) {
+        toast.success('New verification code sent!');
+      } else {
+        toast.warning('Could not send email. Please try again later.');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to resend code');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  // Verification Step UI
+  if (step === 'verify') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F8F9FA]">
+        <div className="w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-xl p-8">
+            {/* Logo */}
+            <Link to="/" className="flex items-center justify-center gap-3 mb-8">
+              <img src={NEPAL_FLAG_LOGO} alt="Digital Nepal" className="w-12 h-12 object-contain" />
+              <div className="text-center">
+                <h1 className="text-xl font-extrabold">
+                  <span className="text-[#D90429]">DIGITAL</span>
+                  <span className="text-[#003049]">-NEPAL</span>
+                </h1>
+              </div>
+            </Link>
+
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 rounded-full bg-[#2E8B57]/10 flex items-center justify-center mx-auto mb-4">
+                <Mail className="w-8 h-8 text-[#2E8B57]" />
+              </div>
+              <h2 className="text-2xl font-bold text-[#003049] mb-2">Verify Your Email</h2>
+              <p className="text-[#64748B]">
+                We've sent a 6-digit code to<br />
+                <span className="font-semibold text-[#003049]">{verificationEmail}</span>
+              </p>
+            </div>
+
+            <div className="flex justify-center mb-6">
+              <InputOTP
+                maxLength={6}
+                value={verificationCode}
+                onChange={setVerificationCode}
+                data-testid="otp-input"
+              >
+                <InputOTPGroup>
+                  <InputOTPSlot index={0} />
+                  <InputOTPSlot index={1} />
+                  <InputOTPSlot index={2} />
+                  <InputOTPSlot index={3} />
+                  <InputOTPSlot index={4} />
+                  <InputOTPSlot index={5} />
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
+
+            <Button
+              onClick={handleVerify}
+              className="w-full h-12 bg-[#D90429] hover:bg-[#B90322] text-white font-semibold mb-4"
+              disabled={loading || verificationCode.length !== 6}
+              data-testid="verify-btn"
+            >
+              {loading ? (
+                <div className="spinner"></div>
+              ) : (
+                <>
+                  <CheckCircle2 className="mr-2 w-5 h-5" />
+                  Verify Email
+                </>
+              )}
+            </Button>
+
+            <div className="text-center">
+              <p className="text-sm text-[#64748B] mb-2">Didn't receive the code?</p>
+              <Button
+                variant="ghost"
+                onClick={handleResendCode}
+                disabled={resending}
+                className="text-[#D90429]"
+              >
+                {resending ? (
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                )}
+                Resend Code
+              </Button>
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-[#E2E8F0] text-center">
+              <Button
+                variant="ghost"
+                onClick={() => setStep('register')}
+                className="text-[#64748B]"
+              >
+                ← Back to Registration
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex">
