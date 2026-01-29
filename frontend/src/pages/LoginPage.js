@@ -29,7 +29,12 @@ export default function LoginPage() {
       navigate('/dashboard');
     } catch (error) {
       const message = error.response?.data?.detail || 'Invalid email or password';
-      toast.error(message);
+      if (message.includes('verify your email')) {
+        toast.error('Please verify your email first');
+        navigate('/register', { state: { email: formData.email } });
+      } else {
+        toast.error(message);
+      }
     } finally {
       setLoading(false);
     }
