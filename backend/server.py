@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 import jwt
 import bcrypt
 import smtplib
@@ -17,6 +17,7 @@ import random
 import string
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+import base64
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -94,6 +95,9 @@ class UserResponse(BaseModel):
     is_verified: bool
     is_admin: bool
     created_at: str
+    date_of_birth: Optional[str] = None
+    citizenship_photo: Optional[str] = None
+    user_photo: Optional[str] = None
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -217,6 +221,16 @@ def send_verification_email(to_email: str, code: str, full_name: str) -> bool:
         logger.error(f"Failed to send email: {str(e)}")
         return False
 
+def calculate_age(birth_date_str: str) -> int:
+    """Calculate age from date of birth string"""
+    try:
+        birth_date = datetime.strptime(birth_date_str, "%Y-%m-%d").date()
+        today = date.today()
+        age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
+        return age
+    except:
+        return 0
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     try:
         token = credentials.credentials
@@ -269,6 +283,8 @@ async def register(data: UserRegister):
         "is_verified": False,
         "is_admin": False,
         "email_verified": False,
+        "citizenship_photo": None,
+        "user_photo": None,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.users.insert_one(user_doc)
@@ -289,8 +305,51 @@ async def register(data: UserRegister):
         "message": "Registration successful. Please verify your email.",
         "email": data.email,
         "email_sent": email_sent,
-        "requires_verification": True
+        "requires_verification": True,
+        "user_id": user_id
     }
+
+@api_router.post("/auth/upload-photos")
+async def upload_verification_photos(
+    user_id: str = Form(...),
+    citizenship_photo: UploadFile = File(...),
+    user_photo: UploadFile = File(...)
+):
+    """Upload citizenship and user photos for verification"""
+    # Validate file types
+    allowed_types = ["image/jpeg", "image/png", "image/jpg", "image/webp"]
+    if citizenship_photo.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Citizenship photo must be JPEG, PNG or WebP")
+    if user_photo.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="User photo must be JPEG, PNG or WebP")
+    
+    # Check file sizes (max 5MB each)
+    max_size = 5 * 1024 * 1024
+    citizenship_content = await citizenship_photo.read()
+    user_content = await user_photo.read()
+    
+    if len(citizenship_content) > max_size:
+        raise HTTPException(status_code=400, detail="Citizenship photo too large (max 5MB)")
+    if len(user_content) > max_size:
+        raise HTTPException(status_code=400, detail="User photo too large (max 5MB)")
+    
+    # Convert to base64
+    citizenship_b64 = f"data:{citizenship_photo.content_type};base64,{base64.b64encode(citizenship_content).decode()}"
+    user_b64 = f"data:{user_photo.content_type};base64,{base64.b64encode(user_content).decode()}"
+    
+    # Update user
+    result = await db.users.update_one(
+        {"id": user_id},
+        {"$set": {
+            "citizenship_photo": citizenship_b64,
+            "user_photo": user_b64
+        }}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"message": "Photos uploaded successfully"}
 
 @api_router.post("/auth/verify-email", response_model=TokenResponse)
 async def verify_email(data: VerifyEmail):
@@ -516,6 +575,16 @@ async def delete_candidate(candidate_id: str, admin: dict = Depends(get_admin_us
 # Voting Routes
 @api_router.post("/votes", response_model=VoteResponse)
 async def cast_vote(data: VoteCreate, user: dict = Depends(get_current_user)):
+    # Check if user is verified by admin
+    if not user.get("is_verified"):
+        raise HTTPException(status_code=403, detail="Your account must be verified by admin to vote")
+    
+    # Check if user is 18+
+    if user.get("date_of_birth"):
+        age = calculate_age(user["date_of_birth"])
+        if age < 18:
+            raise HTTPException(status_code=403, detail="You must be 18 years or older to vote")
+    
     # Check if election exists and is active
     election = await db.elections.find_one({"id": data.election_id})
     if not election:
@@ -639,7 +708,25 @@ async def get_admin_stats(admin: dict = Depends(get_admin_user)):
 @api_router.get("/admin/users")
 async def get_all_users(admin: dict = Depends(get_admin_user)):
     users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    # Add age to each user
+    for user in users:
+        if user.get("date_of_birth"):
+            user["age"] = calculate_age(user["date_of_birth"])
+        else:
+            user["age"] = None
     return users
+
+@api_router.get("/admin/users/{user_id}")
+async def get_user_details(user_id: str, admin: dict = Depends(get_admin_user)):
+    """Get full user details including photos for verification"""
+    user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("date_of_birth"):
+        user["age"] = calculate_age(user["date_of_birth"])
+    
+    return user
 
 @api_router.patch("/admin/users/{user_id}/verify")
 async def verify_user(user_id: str, admin: dict = Depends(get_admin_user)):
