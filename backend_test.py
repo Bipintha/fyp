@@ -339,6 +339,7 @@ class NepalVotingSystemTester:
         try:
             self.test_basic_endpoints()
             self.test_user_registration_and_login()
+            self.create_admin_and_test_data()
             self.test_election_management()
             self.test_voting_flow()
             self.test_results_and_verification()
