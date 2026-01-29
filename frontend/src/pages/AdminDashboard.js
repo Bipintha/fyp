@@ -36,7 +36,8 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { 
   LayoutDashboard, Users, Vote, BarChart3, Plus, Trash2, 
-  CheckCircle2, XCircle, Edit, Calendar, UserCheck, Shield
+  CheckCircle2, XCircle, Calendar, UserCheck, Shield, Eye, 
+  FileImage, User, AlertTriangle
 } from 'lucide-react';
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -53,6 +54,8 @@ export default function AdminDashboard() {
   // Dialog states
   const [electionDialogOpen, setElectionDialogOpen] = useState(false);
   const [candidateDialogOpen, setCandidateDialogOpen] = useState(false);
+  const [userDetailsDialogOpen, setUserDetailsDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
   const [selectedElection, setSelectedElection] = useState(null);
   
   // Form states
@@ -201,6 +204,16 @@ export default function AdminDashboard() {
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to remove admin');
+    }
+  };
+
+  const handleViewUserDetails = async (userId) => {
+    try {
+      const response = await axios.get(`${API_URL}/admin/users/${userId}`, { headers });
+      setSelectedUser(response.data);
+      setUserDetailsDialogOpen(true);
+    } catch (error) {
+      toast.error('Failed to load user details');
     }
   };
 
@@ -625,7 +638,9 @@ export default function AdminDashboard() {
                         <TableHead>Name</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead>Citizenship #</TableHead>
+                        <TableHead>Age</TableHead>
                         <TableHead>District</TableHead>
+                        <TableHead>Documents</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Actions</TableHead>
                       </TableRow>
@@ -643,7 +658,35 @@ export default function AdminDashboard() {
                           </TableCell>
                           <TableCell>{user.email}</TableCell>
                           <TableCell className="font-mono text-sm">{user.citizenship_number}</TableCell>
+                          <TableCell>
+                            {user.age ? (
+                              <span className={user.age >= 18 ? 'text-[#2E8B57]' : 'text-[#D90429]'}>
+                                {user.age} yrs
+                                {user.age < 18 && (
+                                  <AlertTriangle className="w-3 h-3 inline ml-1" />
+                                )}
+                              </span>
+                            ) : '-'}
+                          </TableCell>
                           <TableCell>{user.district}</TableCell>
+                          <TableCell>
+                            {user.citizenship_photo || user.user_photo ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-[#003049]"
+                                onClick={() => handleViewUserDetails(user.id)}
+                              >
+                                <Eye className="w-4 h-4 mr-1" />
+                                View
+                              </Button>
+                            ) : (
+                              <span className="text-[#D90429] text-sm">
+                                <XCircle className="w-3 h-3 inline mr-1" />
+                                Missing
+                              </span>
+                            )}
+                          </TableCell>
                           <TableCell>
                             {user.is_verified ? (
                               <Badge className="bg-[#2E8B57]/10 text-[#2E8B57]">
@@ -703,6 +746,121 @@ export default function AdminDashboard() {
               </Card>
             </TabsContent>
           </Tabs>
+
+          {/* User Details Dialog */}
+          <Dialog open={userDetailsDialogOpen} onOpenChange={setUserDetailsDialogOpen}>
+            <DialogContent className="sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-[#003049]">
+                  <User className="w-5 h-5" />
+                  User Verification Details
+                </DialogTitle>
+                <DialogDescription>
+                  Review user documents for identity verification
+                </DialogDescription>
+              </DialogHeader>
+              
+              {selectedUser && (
+                <div className="space-y-6">
+                  {/* User Info */}
+                  <div className="grid grid-cols-2 gap-4 p-4 bg-[#F8F9FA] rounded-lg">
+                    <div>
+                      <p className="text-sm text-[#64748B]">Full Name</p>
+                      <p className="font-semibold text-[#003049]">{selectedUser.full_name}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#64748B]">Email</p>
+                      <p className="font-semibold text-[#003049]">{selectedUser.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#64748B]">Citizenship Number</p>
+                      <p className="font-mono text-[#003049]">{selectedUser.citizenship_number}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#64748B]">Age</p>
+                      <p className={`font-semibold ${selectedUser.age >= 18 ? 'text-[#2E8B57]' : 'text-[#D90429]'}`}>
+                        {selectedUser.age} years old
+                        {selectedUser.age < 18 && ' (Under 18 - Cannot Vote)'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#64748B]">District</p>
+                      <p className="text-[#003049]">{selectedUser.district}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-[#64748B]">Status</p>
+                      {selectedUser.is_verified ? (
+                        <Badge className="bg-[#2E8B57]/10 text-[#2E8B57]">Verified</Badge>
+                      ) : (
+                        <Badge className="bg-[#D90429]/10 text-[#D90429]">Pending Verification</Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Photos */}
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <Label className="text-[#003049] font-medium mb-2 block">
+                        <FileImage className="w-4 h-4 inline mr-2" />
+                        Citizenship Photo
+                      </Label>
+                      {selectedUser.citizenship_photo ? (
+                        <img 
+                          src={selectedUser.citizenship_photo} 
+                          alt="Citizenship" 
+                          className="w-full h-48 object-cover rounded-lg border border-[#E2E8F0]"
+                        />
+                      ) : (
+                        <div className="w-full h-48 bg-[#F8F9FA] rounded-lg border border-[#E2E8F0] flex items-center justify-center">
+                          <span className="text-[#64748B]">No photo uploaded</span>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <Label className="text-[#003049] font-medium mb-2 block">
+                        <User className="w-4 h-4 inline mr-2" />
+                        User Photo (Selfie)
+                      </Label>
+                      {selectedUser.user_photo ? (
+                        <img 
+                          src={selectedUser.user_photo} 
+                          alt="User" 
+                          className="w-full h-48 object-cover rounded-lg border border-[#E2E8F0]"
+                        />
+                      ) : (
+                        <div className="w-full h-48 bg-[#F8F9FA] rounded-lg border border-[#E2E8F0] flex items-center justify-center">
+                          <span className="text-[#64748B]">No photo uploaded</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  {!selectedUser.is_verified && (
+                    <div className="flex justify-end gap-2 pt-4 border-t border-[#E2E8F0]">
+                      <Button
+                        variant="outline"
+                        onClick={() => setUserDetailsDialogOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        className="bg-[#2E8B57] hover:bg-[#236B43] text-white"
+                        onClick={() => {
+                          handleVerifyUser(selectedUser.id);
+                          setUserDetailsDialogOpen(false);
+                        }}
+                        disabled={selectedUser.age < 18}
+                      >
+                        <CheckCircle2 className="w-4 h-4 mr-2" />
+                        Verify User
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </main>
 
