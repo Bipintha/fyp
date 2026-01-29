@@ -12,6 +12,11 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
 import bcrypt
+import smtplib
+import random
+import string
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,6 +30,12 @@ db = client[os.environ['DB_NAME']]
 SECRET_KEY = os.environ.get('JWT_SECRET', 'nepal-voting-secret-key-2024')
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 24
+
+# Gmail SMTP Settings
+SMTP_EMAIL = os.environ.get('SMTP_EMAIL', '')
+SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
+SMTP_HOST = 'smtp.gmail.com'
+SMTP_PORT = 587
 
 # Create the main app
 app = FastAPI(title="Nepal Online Voting System")
@@ -65,6 +76,13 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+class VerifyEmail(BaseModel):
+    email: EmailStr
+    code: str
+
+class ResendCode(BaseModel):
+    email: EmailStr
 
 class UserResponse(BaseModel):
     id: str
@@ -145,6 +163,60 @@ def create_access_token(data: dict) -> str:
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+def generate_verification_code() -> str:
+    return ''.join(random.choices(string.digits, k=6))
+
+def send_verification_email(to_email: str, code: str, full_name: str) -> bool:
+    """Send verification email via Gmail SMTP"""
+    if not SMTP_EMAIL or not SMTP_PASSWORD:
+        logger.warning("SMTP credentials not configured, skipping email")
+        return False
+    
+    try:
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = f'DIGITAL-NEPAL: Email Verification Code - {code}'
+        msg['From'] = SMTP_EMAIL
+        msg['To'] = to_email
+        
+        html_content = f"""
+        <html>
+        <body style="font-family: 'Public Sans', Arial, sans-serif; background-color: #F8F9FA; padding: 40px;">
+            <div style="max-width: 500px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                <div style="background: linear-gradient(135deg, #D90429 0%, #003049 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: white; margin: 0; font-size: 28px;">DIGITAL-NEPAL</h1>
+                    <p style="color: rgba(255,255,255,0.8); margin: 5px 0 0 0; font-size: 12px;">YOUR VOTE FOR BETTER TOMORROW</p>
+                </div>
+                <div style="padding: 40px;">
+                    <h2 style="color: #003049; margin-top: 0;">Verify Your Email</h2>
+                    <p style="color: #64748B;">Namaste {full_name},</p>
+                    <p style="color: #64748B;">Welcome to DIGITAL-NEPAL! Use the verification code below to complete your registration:</p>
+                    <div style="background: #F8F9FA; border-radius: 8px; padding: 20px; text-align: center; margin: 30px 0;">
+                        <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #D90429;">{code}</span>
+                    </div>
+                    <p style="color: #64748B; font-size: 14px;">This code expires in 15 minutes.</p>
+                    <p style="color: #64748B; font-size: 14px;">If you didn't request this, please ignore this email.</p>
+                </div>
+                <div style="background: #003049; padding: 20px; text-align: center;">
+                    <p style="color: rgba(255,255,255,0.6); margin: 0; font-size: 12px;">© {datetime.now().year} DIGITAL-NEPAL. All rights reserved.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        msg.attach(MIMEText(html_content, 'html'))
+        
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.starttls()
+            server.login(SMTP_EMAIL, SMTP_PASSWORD)
+            server.sendmail(SMTP_EMAIL, to_email, msg.as_string())
+        
+        logger.info(f"Verification email sent to {to_email}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send email: {str(e)}")
+        return False
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
     try:
         token = credentials.credentials
@@ -167,16 +239,24 @@ async def get_admin_user(user: dict = Depends(get_current_user)):
     return user
 
 # Auth Routes
-@api_router.post("/auth/register", response_model=TokenResponse)
+@api_router.post("/auth/register")
 async def register(data: UserRegister):
     existing = await db.users.find_one({"$or": [
         {"email": data.email},
         {"citizenship_number": data.citizenship_number}
     ]})
     if existing:
-        raise HTTPException(status_code=400, detail="Email or Citizenship number already registered")
+        if existing.get("email") == data.email and not existing.get("email_verified", False):
+            # Allow re-registration if email not verified - delete old record
+            await db.users.delete_one({"email": data.email})
+            await db.verification_codes.delete_many({"email": data.email})
+        else:
+            raise HTTPException(status_code=400, detail="Email or Citizenship number already registered")
     
     user_id = str(uuid.uuid4())
+    verification_code = generate_verification_code()
+    code_expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+    
     user_doc = {
         "id": user_id,
         "full_name": data.full_name,
@@ -188,29 +268,101 @@ async def register(data: UserRegister):
         "date_of_birth": data.date_of_birth,
         "is_verified": False,
         "is_admin": False,
+        "email_verified": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.users.insert_one(user_doc)
     
-    token = create_access_token({"sub": user_id})
+    # Store verification code
+    await db.verification_codes.delete_many({"email": data.email})
+    await db.verification_codes.insert_one({
+        "email": data.email,
+        "code": verification_code,
+        "expires_at": code_expiry.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Send verification email
+    email_sent = send_verification_email(data.email, verification_code, data.full_name)
+    
+    return {
+        "message": "Registration successful. Please verify your email.",
+        "email": data.email,
+        "email_sent": email_sent,
+        "requires_verification": True
+    }
+
+@api_router.post("/auth/verify-email", response_model=TokenResponse)
+async def verify_email(data: VerifyEmail):
+    # Find verification code
+    code_doc = await db.verification_codes.find_one({"email": data.email}, {"_id": 0})
+    if not code_doc:
+        raise HTTPException(status_code=400, detail="No verification code found. Please register again.")
+    
+    # Check expiry
+    expiry = datetime.fromisoformat(code_doc["expires_at"])
+    if datetime.now(timezone.utc) > expiry:
+        await db.verification_codes.delete_one({"email": data.email})
+        raise HTTPException(status_code=400, detail="Verification code expired. Please request a new one.")
+    
+    # Check code
+    if code_doc["code"] != data.code:
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    # Mark email as verified
+    await db.users.update_one({"email": data.email}, {"$set": {"email_verified": True}})
+    await db.verification_codes.delete_one({"email": data.email})
+    
+    # Get user and return token
+    user = await db.users.find_one({"email": data.email}, {"_id": 0})
+    token = create_access_token({"sub": user["id"]})
+    
     user_response = UserResponse(
-        id=user_id,
-        full_name=data.full_name,
-        email=data.email,
-        citizenship_number=data.citizenship_number,
-        province_id=data.province_id,
-        district=data.district,
-        is_verified=False,
-        is_admin=False,
-        created_at=user_doc["created_at"]
+        id=user["id"],
+        full_name=user["full_name"],
+        email=user["email"],
+        citizenship_number=user["citizenship_number"],
+        province_id=user["province_id"],
+        district=user["district"],
+        is_verified=user["is_verified"],
+        is_admin=user["is_admin"],
+        created_at=user["created_at"]
     )
     return TokenResponse(access_token=token, token_type="bearer", user=user_response)
+
+@api_router.post("/auth/resend-code")
+async def resend_verification_code(data: ResendCode):
+    user = await db.users.find_one({"email": data.email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.get("email_verified", False):
+        raise HTTPException(status_code=400, detail="Email already verified")
+    
+    verification_code = generate_verification_code()
+    code_expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+    
+    await db.verification_codes.delete_many({"email": data.email})
+    await db.verification_codes.insert_one({
+        "email": data.email,
+        "code": verification_code,
+        "expires_at": code_expiry.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    email_sent = send_verification_email(data.email, verification_code, user["full_name"])
+    
+    return {"message": "Verification code sent", "email_sent": email_sent}
 
 @api_router.post("/auth/login", response_model=TokenResponse)
 async def login(data: UserLogin):
     user = await db.users.find_one({"email": data.email}, {"_id": 0})
     if not user or not verify_password(data.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    # Check if email is verified
+    if not user.get("email_verified", False):
+        raise HTTPException(status_code=403, detail="Please verify your email first")
     
     token = create_access_token({"sub": user["id"]})
     user_response = UserResponse(
@@ -502,6 +654,17 @@ async def make_admin(user_id: str, admin: dict = Depends(get_admin_user)):
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User not found")
     return {"message": "User is now an admin"}
+
+@api_router.patch("/admin/users/{user_id}/remove-admin")
+async def remove_admin(user_id: str, admin: dict = Depends(get_admin_user)):
+    # Prevent self-demotion
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot remove your own admin privileges")
+    
+    result = await db.users.update_one({"id": user_id}, {"$set": {"is_admin": False}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {"message": "Admin privileges removed"}
 
 # Root route
 @api_router.get("/")
