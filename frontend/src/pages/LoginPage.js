@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
-const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
+const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -43,13 +43,16 @@ export default function LoginPage() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 mb-12">
             <img 
-              src={EC_LOGO} 
-              alt="Election Commission Nepal" 
-              className="w-14 h-14 object-contain"
+              src={NEPAL_FLAG_LOGO} 
+              alt="Digital Nepal" 
+              className="w-14 h-14 object-contain drop-shadow-md"
             />
             <div>
-              <h1 className="text-xl font-bold text-[#003049]">E-Matadan Nepal</h1>
-              <p className="text-xs text-[#64748B]">निर्वाचन आयोग, नेपाल</p>
+              <h1 className="text-xl font-extrabold">
+                <span className="text-[#D90429]">DIGITAL</span>
+                <span className="text-[#003049]">-NEPAL</span>
+              </h1>
+              <p className="text-[10px] text-[#64748B] tracking-wider">YOUR VOTE FOR BETTER TOMORROW</p>
             </div>
           </Link>
 

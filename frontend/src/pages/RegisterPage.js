@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { User, Mail, Lock, CreditCard, Calendar, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
-const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
+const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
 
 const API_URL = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -110,13 +110,16 @@ export default function RegisterPage() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3">
             <img 
-              src={EC_LOGO} 
-              alt="Election Commission Nepal" 
-              className="w-14 h-14 object-contain bg-white/90 rounded-lg p-1"
+              src={NEPAL_FLAG_LOGO} 
+              alt="Digital Nepal" 
+              className="w-14 h-14 object-contain drop-shadow-lg"
             />
             <div>
-              <h1 className="text-xl font-bold text-white">E-Matadan Nepal</h1>
-              <p className="text-xs text-white/60">निर्वाचन आयोग, नेपाल</p>
+              <h1 className="text-xl font-extrabold">
+                <span className="text-[#D90429]">DIGITAL</span>
+                <span className="text-white">-NEPAL</span>
+              </h1>
+              <p className="text-[10px] text-white/60 tracking-wider">YOUR VOTE FOR BETTER TOMORROW</p>
             </div>
           </Link>
 
@@ -138,13 +141,16 @@ export default function RegisterPage() {
           {/* Mobile Logo */}
           <Link to="/" className="lg:hidden flex items-center gap-3 mb-8">
             <img 
-              src={EC_LOGO} 
-              alt="Election Commission Nepal" 
-              className="w-14 h-14 object-contain"
+              src={NEPAL_FLAG_LOGO} 
+              alt="Digital Nepal" 
+              className="w-14 h-14 object-contain drop-shadow-md"
             />
             <div>
-              <h1 className="text-xl font-bold text-[#003049]">E-Matadan Nepal</h1>
-              <p className="text-xs text-[#64748B]">निर्वाचन आयोग, नेपाल</p>
+              <h1 className="text-xl font-extrabold">
+                <span className="text-[#D90429]">DIGITAL</span>
+                <span className="text-[#003049]">-NEPAL</span>
+              </h1>
+              <p className="text-[10px] text-[#64748B] tracking-wider">YOUR VOTE FOR BETTER TOMORROW</p>
             </div>
           </Link>
 

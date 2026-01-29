@@ -4,7 +4,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Shield, Users, BarChart3, CheckCircle2, ArrowRight, Globe, Lock, Zap } from 'lucide-react';
 
-const EC_LOGO = "https://upload.wikimedia.org/wikipedia/en/8/8c/Election_Commission_Nepal.png";
+const NEPAL_FLAG_LOGO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Flag_of_Nepal.svg/180px-Flag_of_Nepal.svg.png";
 
 export default function LandingPage() {
   const features = [
@@ -79,17 +79,20 @@ export default function LandingPage() {
         <div className="container-app relative z-10 py-24 md:py-32">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-7 animate-fade-in">
-              <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm mb-6">
-                <img src={EC_LOGO} alt="EC Nepal" className="w-6 h-6 object-contain" />
-                निर्वाचन आयोग, नेपाल | Election Commission, Nepal
+              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm mb-6">
+                <img src={NEPAL_FLAG_LOGO} alt="Nepal" className="w-6 h-6 object-contain" />
+                <span className="font-semibold"><span className="text-[#D90429]">DIGITAL</span>-NEPAL</span>
+                <span className="w-1 h-1 rounded-full bg-white/50"></span>
+                <span className="text-white/80">Online Voting System</span>
               </div>
               
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6">
-                Your Vote,<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70">
-                  Your Voice,
-                </span><br />
-                Your Future
+                <span className="text-[#D90429]">DIGITAL</span>
+                <span className="text-white">-NEPAL</span>
+                <br />
+                <span className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white/90 block mt-2">
+                  Your Vote For Better Tomorrow
+                </span>
               </h1>
               
               <p className="text-lg text-white/80 max-w-xl mb-8 leading-relaxed">
