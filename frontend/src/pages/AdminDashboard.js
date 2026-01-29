@@ -193,6 +193,17 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleRemoveAdmin = async (userId) => {
+    if (!confirm('Remove admin privileges from this user?')) return;
+    try {
+      await axios.patch(`${API_URL}/admin/users/${userId}/remove-admin`, {}, { headers });
+      toast.success('Admin privileges removed');
+      fetchData();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to remove admin');
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FDFDFF]">
@@ -660,7 +671,7 @@ export default function AdminDashboard() {
                                   Verify
                                 </Button>
                               )}
-                              {!user.is_admin && (
+                              {!user.is_admin ? (
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -668,7 +679,18 @@ export default function AdminDashboard() {
                                   onClick={() => handleMakeAdmin(user.id)}
                                 >
                                   <Shield className="w-4 h-4 mr-1" />
-                                  Admin
+                                  Make Admin
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-[#D90429] hover:bg-[#D90429]/10"
+                                  onClick={() => handleRemoveAdmin(user.id)}
+                                  data-testid={`remove-admin-${user.id}`}
+                                >
+                                  <XCircle className="w-4 h-4 mr-1" />
+                                  Remove Admin
                                 </Button>
                               )}
                             </div>
